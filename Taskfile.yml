@@ -19,3 +19,8 @@ tasks:
   check:
     desc: 検証一式（完了前に必須）
     deps: [fmt:check, lint]
+
+  run:
+    desc: 1Password から秘密を渡して mihari を起動する
+    cmds:
+      - op run --env-file=.env.op -- go run ./cmd/mihari
