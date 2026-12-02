@@ -1,0 +1,21 @@
+version: "3"
+
+tasks:
+  fmt:
+    desc: コードを整形する
+    cmds:
+      - golangci-lint fmt
+
+  fmt:check:
+    desc: 整形の崩れがないか確かめる
+    cmds:
+      - golangci-lint fmt --diff
+
+  lint:
+    desc: lint を動かす
+    cmds:
+      - golangci-lint run ./...
+
+  check:
+    desc: 検証一式（完了前に必須）
+    deps: [fmt:check, lint]

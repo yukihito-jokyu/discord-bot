@@ -1,0 +1,465 @@
+# yaml-language-server: $schema=https://golangci-lint.run/jsonschema/golangci.v2.15.jsonschema.json
+# golangci-lint v2 形式。learning-tree の設定をもとにしている。依存の向きのルールは docs の設計（architecture.md）の層と対応している。
+version: "2"
+
+linters:
+  default: standard # errcheck / govet / ineffassign / staticcheck / unused
+  enable:
+    - asciicheck # 識別子に ASCII 以外を使わない
+    - bodyclose # HTTP のレスポンスの Body を閉じる
+    - containedctx # 構造体に context を持たせない
+    - contextcheck # 受け取った ctx を下へ渡す
+    - copyloopvar # 不要な v := v
+    - depguard # 依存の向き
+    - dogsled # 捨てる戻り値（_）を並べすぎない
+    - dupl # 重複コード
+    - dupword # 同じ単語の連続
+    - durationcheck # Duration どうしを掛けない
+    - embeddedstructfieldcheck # 埋め込みフィールドの後に空行
+    - err113 # エラーは定義済みのものを返す
+    - errname # ErrXxx / XxxError の命名
+    - errorlint # %w ラップと errors.Is の徹底
+    - exhaustive # 列挙型の switch を網羅する
+    - fatcontext # ループ内で ctx を上書きし続けない
+    - forbidigo # fmt.Print / log.Print を禁止し slog に統一
+    - forcetypeassert # ok を受け取らない型アサーション
+    - funcorder # 型 → コンストラクタ → 公開 → 非公開の並び順
+    - gochecknoglobals # パッケージ変数を使わない
+    - gochecknoinits # init を使わず main で DI する
+    - gocognit # 関数の複雑さの上限
+    - goconst # 繰り返す文字列は定数に
+    - gocritic # 同じ意味の書き方を 1 つに揃える
+    - godox # TODO / FIXME を残さない
+    - gomoddirectives # go.mod の replace などを制限
+    - gomodguard_v2 # 外部モジュールは許可したものだけ
+    - gosec # セキュリティ
+    - iface # interface の重複・未使用メソッド
+    - inamedparam # interface のメソッド引数に名前を付ける
+    - interfacebloat # interface のメソッド数の上限
+    - intrange # for i := range n
+    - iotamixing # iota の const ブロックに別の定数を混ぜない
+    - ireturn # コンストラクタは struct を返す
+    - lll # 行長の上限
+    - makezero # 長さ付き make に append しない
+    - mirror # 不要な []byte / string 変換
+    - misspell
+    - mnd # マジックナンバー
+    - modernize # 新しい言語機能・標準ライブラリで書く
+    - nestif # if のネストを浅く
+    - nilerr # err を握りつぶさない
+    - nilnil # return nil, nil を書かない
+    - noctx # HTTP リクエストに ctx を渡す
+    - nolintlint # nolint に対象と理由を書く
+    - nonamedreturns # 名前付きの戻り値を使わない
+    - paralleltest # テストで t.Parallel() を呼ぶ
+    - perfsprint # 不要な fmt.Sprintf
+    - prealloc # 長さが分かるスライスは先に確保する
+    - reassign # 他パッケージの変数を書き換えない
+    - recvcheck # レシーバをポインタか値に揃える
+    - revive # 命名と書き方の統一
+    - sloglint # log/slog の書き方
+    - tagalign # 構造体タグの順序と位置を揃える
+    - tagliatelle # JSON タグは camelCase
+    - testableexamples # Example に Output コメントを書く
+    - thelper # テストヘルパーで t.Helper() を呼ぶ
+    - tparallel # t.Parallel() の呼び方を揃える
+    - unconvert # 不要な型変換
+    - unparam # 使われない引数・常に同じ戻り値
+    - usestdlibvars # http.MethodGet などの定数を使う
+    - usetesting # テストでは t.Setenv / t.Context などを使う
+    - whitespace # ブロック先頭・末尾の不要な空行
+    - wrapcheck # 外部パッケージのエラーは包んで返す
+    - wsl_v5 # ブロックや return の前後の空行
+
+  settings:
+    depguard:
+      rules:
+        gateway:
+          list-mode: lax
+          files:
+            - "**/internal/gateway/**"
+          deny:
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/router
+              desc: "gateway は pipeline に渡すだけで、振り分けを知らない"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/feature
+              desc: "gateway は feature を知らない（pipeline を通す）"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/patrol
+              desc: "gateway は巡回を知らない"
+
+        pipeline:
+          list-mode: lax
+          files:
+            - "**/internal/pipeline/**"
+          deny:
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/gateway
+              desc: "pipeline は入り口を知らない"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/feature/
+              desc: "pipeline が使ってよいのは feature の interface（internal/feature）だけ"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/patrol
+              desc: "pipeline は巡回を知らない"
+
+        router:
+          list-mode: lax
+          files:
+            - "**/internal/router/**"
+          deny:
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/gateway
+              desc: "router は入り口を知らない"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/pipeline
+              desc: "router は pipeline から呼ばれる側"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/feature/
+              desc: "router が使ってよいのは feature の interface（internal/feature）だけ"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/patrol
+              desc: "router は巡回を知らない"
+
+        feature:
+          list-mode: lax
+          files:
+            - "**/internal/feature/*/**"
+          deny:
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/gateway
+              desc: "feature は入り口を知らない"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/pipeline
+              desc: "feature は pipeline から呼ばれる側"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/router
+              desc: "feature は振り分けを知らない"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/feature/
+              desc: "feature 同士は依存しない。共通の処理は core へ寄せる"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/patrol
+              desc: "feature は巡回を知らない"
+
+        core:
+          list-mode: lax
+          files:
+            - "**/internal/core/**"
+          deny:
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/gateway
+              desc: "core は共通の処理のみ。上の層に依存しない"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/pipeline
+              desc: "core は共通の処理のみ。上の層に依存しない"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/router
+              desc: "core は共通の処理のみ。上の層に依存しない"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/feature
+              desc: "core は共通の処理のみ。上の層に依存しない"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/patrol
+              desc: "core は共通の処理のみ。上の層に依存しない"
+
+        patrol:
+          list-mode: lax
+          files:
+            - "**/internal/patrol/**"
+          deny:
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/gateway
+              desc: "巡回が使ってよいのは core だけ"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/pipeline
+              desc: "巡回が使ってよいのは core だけ"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/router
+              desc: "巡回が使ってよいのは core だけ"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/feature
+              desc: "巡回が使ってよいのは core だけ"
+
+        nodir:
+          list-mode: lax
+          files:
+            - $all
+          deny:
+            - pkg: github.com/yukihito-jokyu/discord-bot/pkg
+              desc: "pkg パッケージを作らない。置き場所は層で決める"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/util
+              desc: "util パッケージを作らない。置き場所は層で決める"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/common
+              desc: "common パッケージを作らない。置き場所は層で決める"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/helper
+              desc: "helper パッケージを作らない。置き場所は層で決める"
+            - pkg: github.com/yukihito-jokyu/discord-bot/internal/shared
+              desc: "shared パッケージを作らない。置き場所は層で決める"
+
+    copyloopvar:
+      check-alias: true
+
+    dupl:
+      threshold: 75
+
+    embeddedstructfieldcheck:
+      empty-line: true
+
+    errcheck:
+      check-blank: true # _ に代入して捨てるエラーも検出する
+
+    exhaustive:
+      check:
+        - switch
+        - mapliteral # v2.15 で map から名前が変わった
+      default-signifies-exhaustive: true
+
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^fmt\.Print.*$
+          msg: ログは log/slog を使う
+        - pattern: ^log\.(Print|Fatal|Panic).*$
+          msg: ログは log/slog を使う
+        - pattern: ^print(ln)?$
+          msg: ログは log/slog を使う
+        - pattern: ^context\.(Background|TODO)$
+          msg: 呼び出し元から受け取った ctx を使う
+        - pattern: ^os\.(Getenv|LookupEnv|Environ)$
+          msg: 環境変数は main.go でだけ読む
+        - pattern: ^http\.DefaultClient$
+          msg: http.Client は main.go で作ってコンストラクタで受け取る
+
+    funcorder:
+      function: true # 公開関数を非公開関数より前に置く
+
+    gocognit:
+      min-complexity: 15
+
+    gocritic:
+      enabled-tags:
+        - style
+        - diagnostic
+      enabled-checks: # performance タグのうち、読みやすさも上がるもの
+        - appendCombine
+        - equalFold
+        - preferFprint
+      disabled-checks:
+        - unnamedResult # nonamedreturns と逆のルールなので無効にする
+        - sloppyReassign # defer で参照する名前付き err を := で隠してしまう
+
+    godox:
+      keywords:
+        - TODO
+        - BUG
+        - FIXME
+        - HACK
+        - XXX
+
+    gomoddirectives:
+      go-debug-forbidden: true
+      toolchain-forbidden: true # Go のバージョンは go ディレクティブだけで決める
+      tool-forbidden: true # 道具は go.mod に書かない（各自 go install などで入れる）
+
+    gomodguard_v2:
+      allowed:
+        - module: github.com/anthropics/anthropic-sdk-go # z.ai（Anthropic 互換 API）の呼び出し
+        - module: github.com/bwmarrin/discordgo # Discord との接続
+
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+
+    iface:
+      enable:
+        - identical
+        - unused
+        - unusedmethod
+
+    ireturn:
+      allow:
+        - error
+        - empty
+        - stdlib
+
+    lll:
+      line-length: 120
+      tab-width: 4 # golines の tab-len と揃える
+
+    misspell:
+      locale: US
+
+    nestif:
+      min-complexity: 4
+
+    nilnil:
+      detect-opposite: true # エラーと一緒に有効な値を返さない
+
+    nolintlint:
+      allow-unused: false
+      require-explanation: true
+      require-specific: true
+
+    perfsprint:
+      err-error: true
+
+    reassign:
+      patterns:
+        - ".*"
+
+    revive:
+      rules:
+        - name: argument-limit
+          arguments:
+            - 5
+        - name: blank-imports
+        - name: bool-literal-in-expr
+        - name: call-to-gc
+        - name: confusing-naming
+        - name: context-as-argument
+        - name: deep-exit
+        - name: defer
+        - name: early-return
+          arguments:
+            - allow-jump
+        - name: empty-block
+        - name: enforce-map-style
+          arguments:
+            - literal
+        - name: enforce-slice-style
+          arguments:
+            - literal
+        - name: error-return
+        - name: exported
+          arguments:
+            - check-private-receivers
+        - name: filename-format
+          arguments:
+            - "^[_a-z][_a-z0-9]*\\.go$"
+        - name: forbidden-call-in-wg-go
+        - name: function-result-limit
+          arguments:
+            - 3
+        - name: get-return
+        - name: identical-ifelseif-branches
+        - name: identical-ifelseif-conditions
+        - name: identical-switch-branches
+        - name: identical-switch-conditions
+        - name: if-return
+        - name: import-alias-naming
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: inefficient-map-lookup
+        - name: marshal-receiver
+        - name: modifies-value-receiver
+        - name: multiline-if-init
+        - name: nested-structs
+        - name: package-directory-mismatch
+        - name: package-naming
+        - name: receiver-naming
+          arguments:
+            - max-length: 2
+        - name: redundant-import-alias
+        - name: redundant-test-main-exit
+        - name: struct-tag
+        - name: superfluous-else
+        - name: time-date
+        - name: time-equal
+        - name: time-naming
+        - name: unconditional-recursion
+        - name: unexported-naming
+        - name: unexported-return
+        - name: unnecessary-if
+        - name: unnecessary-stmt
+        - name: unsecure-url-scheme
+        - name: unused-parameter
+        - name: unused-receiver
+        - name: use-any
+        - name: use-slices-concat
+        - name: use-slices-sort
+        - name: useless-fallthrough
+        - name: var-declaration
+        - name: var-naming
+
+    sloglint:
+      kv-only: true
+      key-naming-case: snake
+      static-msg: true
+      context: scope
+      forbidden-keys:
+        - time
+        - level
+        - msg
+        - source
+      msg-style: lowercased
+
+    staticcheck:
+      checks:
+        - all # v1 の staticcheck / stylecheck / gosimple を含む
+        - -ST1000 # パッケージコメントは必須にしない
+
+    tagliatelle:
+      case:
+        rules:
+          json: camel
+        use-field-name: true # タグ名をフィールド名の camelCase と一致させる
+
+    unused:
+      field-writes-are-uses: false # 書き込むだけのフィールドも未使用とみなす
+
+    usestdlibvars:
+      time-month: true
+      time-layout: true
+      crypto-hash: true
+      default-rpc-path: true
+      sql-isolation-level: true
+      tls-signature-scheme: true
+      constant-kind: true
+      time-date-month: true
+
+    usetesting:
+      context-background: true
+      context-todo: true
+      os-temp-dir: true
+
+    wrapcheck:
+      ignore-package-globs:
+        - github.com/yukihito-jokyu/discord-bot/*
+
+    wsl_v5:
+      allow-first-in-block: true
+      allow-whole-block: false
+      branch-max-lines: 2
+      case-max-lines: 3 # 4 行以上の case の後に空行
+      enable:
+        - assign-expr # 式の直後に代入を詰めない
+
+  exclusions:
+    generated: lax
+    # comments プリセットは使わない（公開識別子のドキュメントコメントを必須にするため）
+    presets:
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - dupl
+          - err113
+          - forbidigo # Example テストでは fmt.Println を使う
+          - goconst
+      - path: (^|/)main\.go$
+        linters: [forbidigo]
+        text: 呼び出し元から受け取った ctx|環境変数は main\.go|http\.Client は main\.go
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+
+formatters:
+  enable:
+    - gofmt # rewrite-rules による書き換えだけに使う
+    - gofumpt # gofmt より厳しい整形
+    - goimports
+    - golines # 長い行の自動折り返し
+  settings:
+    gofmt:
+      rewrite-rules:
+        - pattern: interface{}
+          replacement: any
+        - pattern: a[b:len(a)]
+          replacement: a[b:]
+    gofumpt:
+      extra:
+        group-params: true # 同じ型が続く引数をまとめる
+    goimports:
+      local-prefixes:
+        - github.com/yukihito-jokyu/discord-bot
+    golines:
+      max-len: 120
+      tab-len: 4
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
