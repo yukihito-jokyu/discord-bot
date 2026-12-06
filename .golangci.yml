@@ -243,6 +243,7 @@ linters:
       allowed:
         - module: github.com/anthropics/anthropic-sdk-go # z.ai（Anthropic 互換 API）の呼び出し
         - module: github.com/bwmarrin/discordgo # Discord との接続
+        - module: github.com/jackc/pgx/v5 # 状態の置き場（PostgreSQL）
 
     govet:
       enable-all: true
@@ -260,6 +261,7 @@ linters:
         - error
         - empty
         - stdlib
+        - github.com/yukihito-jokyu/discord-bot/internal/feature.Feature # router が選んだ feature を返すため
 
     lll:
       line-length: 120
@@ -427,6 +429,10 @@ linters:
           - err113
           - forbidigo # Example テストでは fmt.Println を使う
           - goconst
+      - path: internal/feature/feature\.go$ # Feature interface は router・pipeline から使うため、定義した場所では使わない
+        linters: [iface]
+      - path: internal/core/tool/tool\.go$ # Tool interface は agent と各ツールから使うため、定義した場所では使わない
+        linters: [iface]
       - path: (^|/)main\.go$
         linters: [forbidigo]
         text: 呼び出し元から受け取った ctx|環境変数は main\.go|http\.Client は main\.go

@@ -1,5 +1,10 @@
 version: "3"
 
+vars:
+  # 手元の PostgreSQL（task db）。パスワードは手元だけで使う決まった値
+  DB_PORT: "55432"
+  DB_URL: postgres://postgres:mihari@127.0.0.1:{{.DB_PORT}}/postgres?sslmode=disable
+
 tasks:
   fmt:
     desc: コードを整形する
@@ -16,11 +21,42 @@ tasks:
     cmds:
       - golangci-lint run ./...
 
+  test:
+    desc: テストを動かす（PostgreSQL を使うテストは、TEST_DATABASE_URL がなければ飛ばす）
+    cmds:
+      - go test ./...
+
+  test:store:
+    desc: PostgreSQL を使うテストを、手元の PostgreSQL で動かす（先に task db を動かしておく）
+    env:
+      TEST_DATABASE_URL: "{{.DB_URL}}"
+    cmds:
+      - go test -count=1 ./internal/core/store/... ./internal/feature/digest/...
+
   check:
     desc: 検証一式（完了前に必須）
-    deps: [fmt:check, lint]
+    deps: [fmt:check, lint, test]
+
+  db:
+    desc: 手元の PostgreSQL を Docker で動かす（クラスタと同じ版。止めるとデータは消える）
+    cmds:
+      - docker run --rm --name mihari-db -e POSTGRES_PASSWORD=mihari -p 127.0.0.1:{{.DB_PORT}}:5432 postgres:18.7-alpine3.24
 
   run:
-    desc: 1Password から秘密を渡して mihari を起動する
+    desc: 1Password から秘密を渡して mihari を起動する（先に task db を動かしておく）
     cmds:
       - op run --env-file=.env.op -- go run ./cmd/mihari
+
+  patrol:
+    desc: 1Password から秘密を渡して巡回を1回動かす（先に task db を動かしておく）
+    cmds:
+      - op run --env-file=.env.op -- go run ./cmd/patrol
+
+  import:
+    desc: 今の watch-bot の対象と見た記事を、手元の PostgreSQL に入れる（先に task db を動かしておく）
+    env:
+      DATABASE_URL: "{{.DB_URL}}"
+    cmds:
+      - go run ./cmd/patrol import -watch {{.WATCH}} -seen {{.SEEN}}
+    requires:
+      vars: [WATCH, SEEN]
