@@ -1,0 +1,38 @@
+# 常駐の bot。Discord につなぐのは1体だけにするため、replicas は 1 で、入れ替えは止めてから起動する。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "mihari.labels" . | nindent 4 }}
+    app.kubernetes.io/component: bot
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "mihari.labels" . | nindent 6 }}
+      app.kubernetes.io/component: bot
+  template:
+    metadata:
+      labels:
+        {{- include "mihari.labels" . | nindent 8 }}
+        app.kubernetes.io/component: bot
+      annotations:
+        # 設定が変わったら Pod を入れ替える（起動時にしか読まないため）
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ .Release.Name }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "mihari.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: mihari
+          image: {{ include "mihari.image" . }}
+          envFrom:
+            {{- include "mihari.envFrom" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- include "mihari.containerSecurityContext" . | nindent 12 }}

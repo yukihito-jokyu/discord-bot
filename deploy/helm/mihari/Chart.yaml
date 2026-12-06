@@ -1,0 +1,6 @@
+# mihari（常駐の bot と、毎朝の巡回）を GKE に載せる chart。Argo CD が読んで載せる。
+apiVersion: v2
+name: mihari
+description: Discord bot that watches sites and posts new articles
+type: application
+version: 0.1.0

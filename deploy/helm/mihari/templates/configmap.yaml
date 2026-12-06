@@ -1,0 +1,10 @@
+# 秘密でない設定。秘密は ExternalSecret が作る Secret から渡す。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels:
+    {{- include "mihari.labels" . | nindent 4 }}
+data:
+  ZAI_MODEL: {{ .Values.zai.model | quote }}
+  ZAI_ROUTER_MODEL: {{ .Values.zai.routerModel | quote }}
