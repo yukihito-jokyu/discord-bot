@@ -1,0 +1,43 @@
+# main への push と手動の実行で、mihari のイメージを作り、Artifact Registry に置く。
+# クラスタには触らない。載せるときは、deploy/helm/mihari/values.yaml の image.tag をこの SHA にしてコミットする
+# （Argo CD がそれを読んで載せる）。
+name: push-image
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+env:
+  # 置き場所は shikizaki-gitops の決まり（shikizaki-k8s-lab/<AppProject>/<アプリ>）
+  REGISTRY: asia-northeast1-docker.pkg.dev
+  IMAGE: asia-northeast1-docker.pkg.dev/shikizaki-k8s-lab/discord01/bot:${{ github.sha }}
+jobs:
+  push:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # Workload Identity 連携で GCP に入るため
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build --tag "$IMAGE" .
+      # サービスアカウントは使わない。push の権限は、shikizaki-infra でこのリポジトリの ID に直接付いている
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      - name: Push image
+        run: |
+          gcloud auth configure-docker "$REGISTRY" --quiet
+          docker push "$IMAGE"

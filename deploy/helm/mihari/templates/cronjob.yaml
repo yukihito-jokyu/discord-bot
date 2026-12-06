@@ -1,0 +1,41 @@
+# 巡回。毎日決まった時刻（日本時間）に追う対象を見て、新しい記事を store に書く。
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-patrol
+  labels:
+    {{- include "mihari.labels" . | nindent 4 }}
+    app.kubernetes.io/component: patrol
+spec:
+  schedule: {{ .Values.patrol.schedule | quote }}
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            {{- include "mihari.labels" . | nindent 12 }}
+            app.kubernetes.io/component: patrol
+        spec:
+          serviceAccountName: {{ .Release.Name }}
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            {{- include "mihari.podSecurityContext" . | nindent 12 }}
+          containers:
+            - name: patrol
+              image: {{ include "mihari.image" . }}
+              command:
+                - /usr/local/bin/patrol
+              envFrom:
+                {{- include "mihari.envFrom" . | nindent 16 }}
+              resources:
+                {{- toYaml .Values.resources | nindent 16 }}
+              securityContext:
+                {{- include "mihari.containerSecurityContext" . | nindent 16 }}

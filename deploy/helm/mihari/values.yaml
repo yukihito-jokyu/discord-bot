@@ -1,0 +1,36 @@
+# イメージは GitHub Actions（push-image.yml）が Artifact Registry に置く。
+# 載せるときは、置いたイメージのタグ（コミットの SHA）を tag に書いてコミットする。
+image:
+  repository: asia-northeast1-docker.pkg.dev/shikizaki-k8s-lab/discord01/bot
+  tag: ""
+
+# z.ai のモデル。model は会話と要約、routerModel は振り分けとインジェクションの判定に使う
+zai:
+  model: glm-5.4
+  routerModel: glm-5.4
+
+# 巡回の時刻（日本時間）
+patrol:
+  schedule: "0 7 * * *"
+
+# requests の cpu と memory、limits の memory は必ず書く（shikizaki-gitops の決まり）
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# Secret Manager の JSON を読んで、キーごとに環境変数として渡す（shikizaki-gitops の見本と同じ）
+secretEnv:
+  # Secret Manager の箱の名前。まとめて1つの Secret になる（同じキーを複数の箱に入れない）
+  keys:
+    # API キーなど。値は自分で入れる
+    - discord01-bot-env
+    # 共有の PostgreSQL の接続情報（DATABASE_URL）。管理者が入れる
+    - discord01-bot-db
+  refreshInterval: 1h
+  gcp:
+    projectID: shikizaki-k8s-lab
+    clusterLocation: asia-northeast1-a
+    clusterName: lab
